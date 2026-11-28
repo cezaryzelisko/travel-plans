@@ -7,7 +7,10 @@ use crate::{
     domain::{country::Country, country_code::CountryCode, country_name::CountryName},
     state::AppState,
     view::{
-        dtos::{country_codes_dto::CountryCodesDto, country_create_dto::CountryCreateDto},
+        dtos::{
+            country_create_dto::CountryCreateDto,
+            updated_countries_event_dto::create_updated_countries_header,
+        },
         fragments::country_details::CountryDetailsTemplate,
     },
 };
@@ -27,10 +30,7 @@ pub async fn create_country(
     let country = Country::new(country_name, country_code).with_tags(tags);
     let country = state.countries_repository.create(country).await?;
     let template = CountryDetailsTemplate::new(&country).render()?;
-    let headers = [(
-        "HX-Trigger",
-        serde_json::to_string(&CountryCodesDto::new(vec![country.code.to_string()]))?,
-    )];
+    let headers = create_updated_countries_header(&country)?;
 
     Ok((StatusCode::CREATED, headers, Html(template)))
 }
