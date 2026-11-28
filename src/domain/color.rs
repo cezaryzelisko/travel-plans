@@ -1,16 +1,19 @@
-use std::fmt::Display;
+use std::{fmt::Display, sync::LazyLock};
+
+use regex::Regex;
 
 #[derive(Debug, Clone)]
 pub struct Color(String);
 
-impl Color {
-    pub const VALID_COLOR_LENGTHS: &[usize; 2] = &[4, 7];
+static HEX_COLOR: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^#([a-f0-9]{3}|[a-f0-9]{6})$").expect("valid hex color regex"));
 
-    pub fn parse(color: String) -> Result<Self, ColorError> {
-        if !color.starts_with('#') {
+impl Color {
+    pub fn parse(mut color: String) -> Result<Self, ColorError> {
+        color.make_ascii_lowercase();
+
+        if !HEX_COLOR.is_match(&color) {
             return Err(ColorError::InvalidFormat);
-        } else if !Self::VALID_COLOR_LENGTHS.contains(&color.len()) {
-            return Err(ColorError::InvalidLength(color.len()));
         }
 
         Ok(Self(color))
@@ -25,8 +28,6 @@ impl Display for Color {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ColorError {
-    #[error("color has to start with '#'")]
+    #[error("color has to be a valid hex color: '#' followed by 3 or 6 hex digits")]
     InvalidFormat,
-    #[error("color has to be one of the following lengths (including '#' sign): {valid_lengths:?}", valid_lengths=Color::VALID_COLOR_LENGTHS)]
-    InvalidLength(usize),
 }

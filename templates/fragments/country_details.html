@@ -4,19 +4,25 @@
 
 <ul>
     <li>Code: {{ country.code }}</li>
-    <li>Visited: {% if country.is_visited %} true {% else %} false {% endif %}</li>
-    <ul>
-        {% for tag in country.tags %}
-        <li style="background-color: {{ tag.color }};">{{ tag.label }}</li>
-        {% endfor %}
-    </ul>
+    <li>Visited: {% if country.is_visited %} Yes {% else %} No {% endif %}</li>
+    {% if !country.tags.is_empty() %}
+    <li>Tags
+        <ul>
+            {% for tag in country.tags %}
+            <li style="background-color: {{ tag.color }};">{{ tag.label }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+    {% endif %}
 </ul>
 
 <section>
     <h3>Actions</h3>
     <ul>
-        <li><button hx-post="/countries/{{ country.code }}/visit" hx-target="#country-details-dialog-content"
+        {% if !country.is_visited %}
+        <li><button hx-patch="/countries/{{ country.code }}/visit" hx-target="#country-details-dialog-content"
                 hx-swap="innerHTML">Mark as
                 visited</button></li>
+        {% endif %}
     </ul>
 </section>

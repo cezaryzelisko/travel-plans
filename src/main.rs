@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{get, patch, post},
 };
 use tower_http::services::ServeDir;
 
@@ -36,7 +36,7 @@ async fn main() {
     let app = Router::new()
         .route("/", get(get_home_page))
         .route("/countries/{code}", get(get_country_details))
-        .route("/countries/{code}/visit", post(mark_country_as_visited))
+        .route("/countries/{code}/visit", patch(mark_country_as_visited))
         .route("/countries", post(create_country))
         .nest_service("/public", ServeDir::new("public"))
         .with_state(state);

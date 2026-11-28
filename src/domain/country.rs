@@ -9,17 +9,17 @@ pub struct Country {
 }
 
 impl Country {
-    pub fn new(
-        name: CountryName,
-        code: CountryCode,
-        is_visited: Option<bool>,
-        tags: Option<Vec<Tag>>,
-    ) -> Self {
+    pub fn new(name: CountryName, code: CountryCode) -> Self {
         Self {
             name,
             code,
-            is_visited: is_visited.unwrap_or(false),
-            tags: tags.unwrap_or(vec![]),
+            is_visited: false,
+            tags: vec![],
         }
+    }
+
+    pub fn with_tags(mut self, tags: Vec<Tag>) -> Self {
+        self.tags = tags;
+        self
     }
 }

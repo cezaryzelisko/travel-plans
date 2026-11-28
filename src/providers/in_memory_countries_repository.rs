@@ -21,20 +21,14 @@ impl InMemoryCountriesRepository {
         let poland = Country::new(
             CountryName::parse("Poland".to_string()).expect(Self::REPO_PARSE_MESSAGE),
             CountryCode::parse("PL".to_string()).expect(Self::REPO_PARSE_MESSAGE),
-            None,
-            None,
         );
         let spain = Country::new(
             CountryName::parse("Spain".to_string()).expect(Self::REPO_PARSE_MESSAGE),
             CountryCode::parse("ES".to_string()).expect(Self::REPO_PARSE_MESSAGE),
-            None,
-            None,
         );
         let portugal = Country::new(
             CountryName::parse("Portugal".to_string()).expect(Self::REPO_PARSE_MESSAGE),
             CountryCode::parse("PT".to_string()).expect(Self::REPO_PARSE_MESSAGE),
-            None,
-            None,
         );
 
         Self {
@@ -87,13 +81,13 @@ impl CountriesRepository for InMemoryCountriesRepository {
         &self,
         country_code: &CountryCode,
     ) -> Result<Country, RepositoryError> {
-        match self.write_countries()?.entry(country_code.clone()) {
-            Entry::Occupied(mut entry) => {
-                entry.get_mut().is_visited = true;
-                Ok(entry.get().clone())
-            }
-            Entry::Vacant(_) => Err(RepositoryError::NotExist(country_code.to_string())),
-        }
+        let mut write_guard = self.write_countries()?;
+        let country = write_guard
+            .get_mut(country_code)
+            .ok_or_else(|| RepositoryError::NotFound(country_code.to_string()))?;
+        country.is_visited = true;
+
+        Ok(country.clone())
     }
 }
 
@@ -136,8 +130,6 @@ mod tests {
             .create(Country::new(
                 CountryName::parse("Italy".to_string()).unwrap(),
                 country_code.clone(),
-                None,
-                None,
             ))
             .await
             .unwrap();
@@ -160,8 +152,6 @@ mod tests {
             .create(Country::new(
                 CountryName::parse("Italy".to_string()).unwrap(),
                 country_code.clone(),
-                None,
-                None,
             ))
             .await
             .unwrap();
@@ -169,8 +159,6 @@ mod tests {
             .create(Country::new(
                 CountryName::parse("Country of Italy".to_string()).unwrap(),
                 country_code.clone(),
-                None,
-                None,
             ))
             .await;
         let find_country = repository

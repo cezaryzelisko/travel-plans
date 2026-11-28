@@ -1,6 +1,6 @@
 use std::{
-    collections::{HashMap, hash_map::Entry},
-    sync::{RwLock, RwLockReadGuard, RwLockWriteGuard},
+    collections::BTreeMap,
+    sync::{RwLock, RwLockReadGuard},
 };
 
 use async_trait::async_trait;
@@ -11,7 +11,7 @@ use crate::{
 };
 
 pub struct InMemoryTagsRepository {
-    tags: RwLock<HashMap<String, Tag>>,
+    tags: RwLock<BTreeMap<String, Tag>>,
 }
 
 impl InMemoryTagsRepository {
@@ -28,22 +28,16 @@ impl InMemoryTagsRepository {
         );
 
         Self {
-            tags: RwLock::new(HashMap::from([
+            tags: RwLock::new(BTreeMap::from([
                 (beach.label.clone(), beach),
                 (climbing.label.clone(), climbing),
             ])),
         }
     }
 
-    fn read_tags(&self) -> Result<RwLockReadGuard<'_, HashMap<String, Tag>>, RepositoryError> {
+    fn read_tags(&self) -> Result<RwLockReadGuard<'_, BTreeMap<String, Tag>>, RepositoryError> {
         self.tags
             .read()
-            .map_err(|e| RepositoryError::UnknownState(e.to_string()))
-    }
-
-    fn write_tags(&self) -> Result<RwLockWriteGuard<'_, HashMap<String, Tag>>, RepositoryError> {
-        self.tags
-            .write()
             .map_err(|e| RepositoryError::UnknownState(e.to_string()))
     }
 }
@@ -54,19 +48,14 @@ impl TagsRepository for InMemoryTagsRepository {
         Ok(self.read_tags()?.values().cloned().collect())
     }
 
-    async fn create(&self, tag: Tag) -> Result<Tag, RepositoryError> {
-        match self.write_tags()?.entry(tag.label.clone()) {
-            Entry::Occupied(_) => Err(RepositoryError::AlreadyExists(tag.label.to_string())),
-            Entry::Vacant(slot) => Ok(slot.insert(tag).clone()),
-        }
-    }
-
     async fn find_many_by_labels(&self, labels: &[String]) -> Result<Vec<Tag>, RepositoryError> {
-        Ok(self
-            .read_tags()?
-            .values()
-            .filter(|tag| labels.contains(&tag.label))
+        let read_handle = self.read_tags()?;
+        let tags = labels
+            .iter()
+            .filter_map(|raw| read_handle.get(raw))
             .cloned()
-            .collect())
+            .collect();
+
+        Ok(tags)
     }
 }

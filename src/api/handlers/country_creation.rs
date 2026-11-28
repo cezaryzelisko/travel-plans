@@ -24,7 +24,7 @@ pub async fn create_country(
         .tags_repository
         .find_many_by_labels(&form.tags)
         .await?;
-    let country = Country::new(country_name, country_code, None, Some(tags));
+    let country = Country::new(country_name, country_code).with_tags(tags);
     let country = state.countries_repository.create(country).await?;
     let template = CountryDetailsTemplate::new(&country).render()?;
     let headers = [(
