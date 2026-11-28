@@ -82,6 +82,19 @@ impl CountriesRepository for InMemoryCountriesRepository {
     ) -> Result<Option<Country>, RepositoryError> {
         Ok(self.read_countries()?.get(code).cloned())
     }
+
+    async fn mark_as_visited(
+        &self,
+        country_code: &CountryCode,
+    ) -> Result<Country, RepositoryError> {
+        match self.write_countries()?.entry(country_code.clone()) {
+            Entry::Occupied(mut entry) => {
+                entry.get_mut().is_visited = true;
+                Ok(entry.get().clone())
+            }
+            Entry::Vacant(_) => Err(RepositoryError::NotExist(country_code.to_string())),
+        }
+    }
 }
 
 #[cfg(test)]

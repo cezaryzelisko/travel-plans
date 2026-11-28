@@ -13,4 +13,6 @@ pub trait CountriesRepository: Send + Sync {
         &self,
         code: &CountryCode,
     ) -> Result<Option<Country>, RepositoryError>;
+    async fn mark_as_visited(&self, country_code: &CountryCode)
+    -> Result<Country, RepositoryError>;
 }

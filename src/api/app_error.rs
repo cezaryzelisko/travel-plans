@@ -39,6 +39,11 @@ impl IntoResponse for AppError {
                 format!("Entity with id {} already exists", id),
             )
                 .into_response(),
+            Self::Storage(RepositoryError::NotExist(id)) => (
+                StatusCode::NOT_FOUND,
+                format!("Entity with id {} does not exist", id),
+            )
+                .into_response(),
             Self::Storage(RepositoryError::UnknownState(_))
             | Self::Template(_)
             | Self::Serialization(_) => {

@@ -11,3 +11,12 @@
         {% endfor %}
     </ul>
 </ul>
+
+<section>
+    <h3>Actions</h3>
+    <ul>
+        <li><button hx-post="/countries/{{ country.code }}/visit" hx-target="#country-details-dialog-content"
+                hx-swap="innerHTML">Mark as
+                visited</button></li>
+    </ul>
+</section>

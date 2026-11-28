@@ -15,7 +15,8 @@ use tower_http::services::ServeDir;
 
 use crate::{
     api::handlers::{
-        country_creation::create_country, country_details::get_country_details, home::get_home_page,
+        country_creation::create_country, country_details::get_country_details,
+        country_visit::mark_country_as_visited, home::get_home_page,
     },
     providers::{
         in_memory_countries_repository::InMemoryCountriesRepository,
@@ -35,6 +36,7 @@ async fn main() {
     let app = Router::new()
         .route("/", get(get_home_page))
         .route("/countries/{code}", get(get_country_details))
+        .route("/countries/{code}/visit", post(mark_country_as_visited))
         .route("/countries", post(create_country))
         .nest_service("/public", ServeDir::new("public"))
         .with_state(state);
