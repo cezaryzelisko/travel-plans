@@ -29,8 +29,8 @@ impl InMemoryTagsRepository {
 
         Self {
             tags: RwLock::new(BTreeMap::from([
-                (beach.label.clone(), beach),
                 (climbing.label.clone(), climbing),
+                (beach.label.clone(), beach),
             ])),
         }
     }
@@ -57,5 +57,57 @@ impl TagsRepository for InMemoryTagsRepository {
             .collect();
 
         Ok(tags)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn returns_only_known_tags() {
+        let repository = InMemoryTagsRepository::new();
+        let labels = vec![
+            "beach".to_string(),
+            "climbing".to_string(),
+            "not-known-label".to_string(),
+        ];
+
+        let tags = repository.find_many_by_labels(&labels).await.unwrap();
+
+        assert_eq!(
+            tags,
+            vec![
+                Tag::new(
+                    "beach".to_string(),
+                    Color::parse("#0000ff".to_string()).unwrap()
+                ),
+                Tag::new(
+                    "climbing".to_string(),
+                    Color::parse("#ff0000".to_string()).unwrap()
+                )
+            ]
+        )
+    }
+
+    #[tokio::test]
+    async fn returns_sorted_tags() {
+        let repository = InMemoryTagsRepository::new();
+
+        let tags = repository.all().await.unwrap();
+
+        assert_eq!(
+            tags,
+            vec![
+                Tag::new(
+                    "beach".to_string(),
+                    Color::parse("#0000ff".to_string()).unwrap()
+                ),
+                Tag::new(
+                    "climbing".to_string(),
+                    Color::parse("#ff0000".to_string()).unwrap()
+                )
+            ]
+        )
     }
 }

@@ -175,4 +175,29 @@ mod tests {
         assert_eq!(find_country.code, country_code);
         assert_eq!(find_country.name, write_country.name);
     }
+
+    #[tokio::test]
+    async fn marks_country_as_visited() {
+        let repository = InMemoryCountriesRepository::new();
+        let country_code = CountryCode::parse("pl".to_string()).unwrap();
+
+        let result = repository.mark_as_visited(&country_code).await;
+        let country = repository
+            .find_one_by_code(&country_code)
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert!(result.unwrap().is_visited);
+        assert!(country.is_visited)
+    }
+
+    #[tokio::test]
+    async fn fails_to_mark_country_as_visited_because_of_unknown_country() {
+        let repository = InMemoryCountriesRepository::new();
+        let country_code = CountryCode::parse("us".to_string()).unwrap();
+
+        let result = repository.mark_as_visited(&country_code).await;
+        assert!(matches!(result, Err(RepositoryError::NotFound(_))))
+    }
 }
