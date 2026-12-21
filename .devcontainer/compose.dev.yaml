@@ -1,0 +1,11 @@
+services:
+  app:
+    build: !reset null
+    image: mcr.microsoft.com/devcontainers/rust:2-1-trixie
+    volumes:
+      - .:/workspaces/rust/travel-plans:rw
+      - cargo:/usr/local/cargo:rw
+    command: sleep infinity
+
+volumes:
+  cargo:
