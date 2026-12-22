@@ -4,10 +4,12 @@ use std::fmt::Display;
 pub struct CountryName(String);
 
 impl CountryName {
+    const MAX_LENGTH: usize = 100;
+
     pub fn parse(name: String) -> Result<Self, CountryNameError> {
         let trimmed_name = name.trim();
 
-        if trimmed_name.is_empty() {
+        if trimmed_name.is_empty() || trimmed_name.chars().count() > Self::MAX_LENGTH {
             return Err(CountryNameError::InvalidFormat);
         }
 
@@ -23,7 +25,9 @@ impl Display for CountryName {
 
 #[derive(Debug, thiserror::Error)]
 pub enum CountryNameError {
-    #[error("provided country name has invalid format, it cannot be empty")]
+    #[error(
+        "provided country name has invalid format, it cannot be empty or exceed 100 characters"
+    )]
     InvalidFormat,
 }
 
@@ -47,6 +51,27 @@ mod tests {
             country_name_result,
             Err(CountryNameError::InvalidFormat)
         ))
+    }
+
+    #[test]
+    fn rejects_more_than_100_characters() {
+        let country_name_result = CountryName::parse("a".repeat(CountryName::MAX_LENGTH + 1));
+        assert!(matches!(
+            country_name_result,
+            Err(CountryNameError::InvalidFormat)
+        ))
+    }
+
+    #[test]
+    fn accepts_name_with_exactly_100_characters() {
+        let country_name_result = CountryName::parse("a".repeat(CountryName::MAX_LENGTH));
+        assert!(country_name_result.is_ok())
+    }
+
+    #[test]
+    fn accepts_name_with_exactly_100_non_ascii_characters() {
+        let country_name_result = CountryName::parse("ą".repeat(CountryName::MAX_LENGTH));
+        assert!(country_name_result.is_ok())
     }
 
     #[test]
