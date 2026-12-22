@@ -5,7 +5,9 @@ services:
     volumes:
       - .:/workspaces/rust/travel-plans:rw
       - cargo:/usr/local/cargo:rw
+      - target:/workspaces/rust/travel-plans/target:rw
     command: sleep infinity
 
 volumes:
   cargo:
+  target:

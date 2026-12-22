@@ -13,5 +13,6 @@
     "forwardPorts": [
         "db:5432"
     ],
-    "initializeCommand": "test -f ./.devcontainer/compose.override.yaml || printf 'services: {}\n' > ./.devcontainer/compose.override.yaml"
+    "initializeCommand": "test -f ./.devcontainer/compose.override.yaml || printf 'services: {}\n' > ./.devcontainer/compose.override.yaml",
+    "postCreateCommand": "sudo chown vscode:vscode /workspaces/rust/travel-plans/target"
 }
