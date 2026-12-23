@@ -4,6 +4,7 @@ use std::{
 };
 
 use async_trait::async_trait;
+use uuid::Uuid;
 
 use crate::{
     domain::{color::Color, tag::Tag},
@@ -19,10 +20,12 @@ impl InMemoryTagsRepository {
 
     pub fn new() -> Self {
         let beach = Tag::new(
+            Uuid::now_v7(),
             "beach".to_string(),
             Color::parse("#0000ff".to_string()).expect(Self::REPO_PARSE_MESSAGE),
         );
         let climbing = Tag::new(
+            Uuid::now_v7(),
             "climbing".to_string(),
             Color::parse("#ff0000".to_string()).expect(Self::REPO_PARSE_MESSAGE),
         );
@@ -75,19 +78,11 @@ mod tests {
 
         let tags = repository.find_many_by_labels(&labels).await.unwrap();
 
-        assert_eq!(
-            tags,
-            vec![
-                Tag::new(
-                    "beach".to_string(),
-                    Color::parse("#0000ff".to_string()).unwrap()
-                ),
-                Tag::new(
-                    "climbing".to_string(),
-                    Color::parse("#ff0000".to_string()).unwrap()
-                )
-            ]
-        )
+        assert_eq!(tags.len(), 2);
+        assert_eq!(tags[0].label, "beach");
+        assert_eq!(tags[0].color, Color::parse("#0000ff".to_string()).unwrap());
+        assert_eq!(tags[1].label, "climbing");
+        assert_eq!(tags[1].color, Color::parse("#ff0000".to_string()).unwrap());
     }
 
     #[tokio::test]
@@ -96,18 +91,10 @@ mod tests {
 
         let tags = repository.all().await.unwrap();
 
-        assert_eq!(
-            tags,
-            vec![
-                Tag::new(
-                    "beach".to_string(),
-                    Color::parse("#0000ff".to_string()).unwrap()
-                ),
-                Tag::new(
-                    "climbing".to_string(),
-                    Color::parse("#ff0000".to_string()).unwrap()
-                )
-            ]
-        )
+        assert_eq!(tags.len(), 2);
+        assert_eq!(tags[0].label, "beach");
+        assert_eq!(tags[0].color, Color::parse("#0000ff".to_string()).unwrap());
+        assert_eq!(tags[1].label, "climbing");
+        assert_eq!(tags[1].color, Color::parse("#ff0000".to_string()).unwrap());
     }
 }

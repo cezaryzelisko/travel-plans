@@ -45,6 +45,8 @@ impl IntoResponse for AppError {
             )
                 .into_response(),
             Self::Storage(RepositoryError::UnknownState(_))
+            | Self::Storage(RepositoryError::FailedQuery(_))
+            | Self::Storage(RepositoryError::CorruptedData(_))
             | Self::Template(_)
             | Self::Serialization(_) => {
                 self.log_errors();
