@@ -19,20 +19,23 @@ use crate::{
         country_visit::mark_country_as_visited, home::get_home_page,
     },
     providers::{
-        in_memory_countries_repository::InMemoryCountriesRepository,
-        in_memory_tags_repository::InMemoryTagsRepository,
+        config::Config, in_memory_countries_repository::InMemoryCountriesRepository,
+        in_memory_tags_repository::InMemoryTagsRepository, postgres_client::create_postgres_pool,
     },
     state::AppState,
 };
 
 #[tokio::main]
 async fn main() {
-    let address = "0.0.0.0:3000";
+    let config = Config::from_env().expect("failed to load config from env vars");
     let state = AppState::new(
         Arc::new(InMemoryCountriesRepository::new()),
         Arc::new(InMemoryTagsRepository::new()),
     );
 
+    let postgres_pool = create_postgres_pool(&config)
+        .await
+        .expect("failed to build postgres client");
     let app = Router::new()
         .route("/", get(get_home_page))
         .route("/countries/{code}", get(get_country_details))
@@ -40,12 +43,12 @@ async fn main() {
         .route("/countries", post(create_country))
         .nest_service("/public", ServeDir::new("public"))
         .with_state(state);
-    let listener = tokio::net::TcpListener::bind(address)
+    let listener = tokio::net::TcpListener::bind(&config.api_address)
         .await
-        .expect("Failed to bind to the address");
-    println!("App is running on: http://{}", address);
+        .expect("failed to bind to the address");
+    println!("App is running on: http://{}", config.api_address);
 
     axum::serve(listener, app)
         .await
-        .expect("Failed to serve the app");
+        .expect("failed to serve the app");
 }
