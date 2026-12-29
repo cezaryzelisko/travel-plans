@@ -22,4 +22,8 @@ impl Country {
         self.tags = tags;
         self
     }
+    pub fn with_is_visited(mut self, is_visited: bool) -> Self {
+        self.is_visited = is_visited;
+        self
+    }
 }

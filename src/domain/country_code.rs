@@ -19,6 +19,10 @@ impl CountryCode {
 
         Ok(Self(code))
     }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 impl Display for CountryCode {
