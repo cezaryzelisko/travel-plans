@@ -208,3 +208,65 @@ impl CountriesRepository for DbCountriesRepository {
         country_option.ok_or_else(|| RepositoryError::NotFound(country_code.to_string()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::domain::{color::Color, country_name::CountryName};
+
+    use super::*;
+    const COUNTRY_CODE: &str = "PL";
+
+    async fn create_default_country(
+        repository: &DbCountriesRepository,
+        with_tags: bool,
+    ) -> Country {
+        let mut country = Country::new(
+            CountryName::parse("Poland".to_string()).unwrap(),
+            CountryCode::parse(COUNTRY_CODE.to_string()).unwrap(),
+        );
+
+        if with_tags {
+            let tags = create_default_tags(&repository.pool).await;
+            country = country.with_tags(tags);
+        }
+
+        repository.create(country).await.unwrap()
+    }
+
+    async fn create_default_tags(pool: &PgPool) -> Vec<Tag> {
+        let raw_tags = query!(
+            r#"
+                insert into tags(label, color)
+                values ('climbing', '#ff0000'), ('beach', '#0000ff')
+                returning id, label, color;
+            "#,
+        )
+        .fetch_all(pool)
+        .await
+        .unwrap();
+        let tags = raw_tags
+            .into_iter()
+            .map(|r| Tag::new(r.id, r.label, Color::parse(r.color).unwrap()))
+            .collect::<Vec<_>>();
+
+        tags
+    }
+
+    #[sqlx::test]
+    async fn returns_country_without_tags(pool: PgPool) {
+        let repository = DbCountriesRepository::new(pool);
+        let country_code = CountryCode::parse(COUNTRY_CODE.to_string()).unwrap();
+        let default_country = create_default_country(&repository, false).await;
+
+        let country = repository
+            .find_one_by_code(&country_code)
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(default_country.code, country.code);
+        assert_eq!(default_country.name, country.name);
+        assert_eq!(default_country.is_visited, country.is_visited);
+        assert_eq!(default_country.tags, country.tags);
+    }
+}
