@@ -15,6 +15,10 @@ impl CountryName {
 
         Ok(Self(trimmed_name.to_string()))
     }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 impl Display for CountryName {

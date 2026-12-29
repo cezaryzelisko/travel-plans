@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
-use sqlx::{PgPool, query_as};
+use sqlx::{PgPool, query, query_as};
 use tokio::try_join;
 
 use crate::{
@@ -121,7 +121,45 @@ impl CountriesRepository for DbCountriesRepository {
     }
 
     async fn create(&self, country: Country) -> Result<Country, RepositoryError> {
-        todo!()
+        let mut tx = self.pool.begin().await.map_err(Self::map_to_failed_query)?;
+
+        query!(
+            r#"
+                insert into countries (code, name, is_visited)
+                values ($1, $2, $3)
+            "#,
+            country.code.as_str(),
+            country.name.as_str(),
+            country.is_visited
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| {
+            if let Some(db_error) = e.as_database_error()
+                && db_error.is_unique_violation()
+            {
+                return RepositoryError::AlreadyExists(country.code.to_string());
+            }
+
+            Self::map_to_failed_query(e)
+        })?;
+
+        let tag_ids = country.tags.iter().map(|tag| tag.id).collect::<Vec<_>>();
+        query!(
+            r#"
+                insert into country_tags (country_code, tag_id)
+                select $1, unnest($2::uuid[])
+            "#,
+            country.code.as_str(),
+            &tag_ids,
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(Self::map_to_failed_query)?;
+
+        tx.commit().await.map_err(Self::map_to_failed_query)?;
+
+        Ok(country)
     }
 
     async fn find_one_by_code(
