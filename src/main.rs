@@ -19,8 +19,8 @@ use crate::{
         country_visit::mark_country_as_visited, home::get_home_page,
     },
     providers::{
-        config::Config, in_memory_countries_repository::InMemoryCountriesRepository,
-        in_memory_tags_repository::InMemoryTagsRepository, postgres_client::create_postgres_pool,
+        config::Config, db_countries_repository::repository::DbCountriesRepository,
+        db_tags_repository::repository::DbTagsRepository, postgres_client::create_postgres_pool,
     },
     state::AppState,
 };
@@ -28,14 +28,14 @@ use crate::{
 #[tokio::main]
 async fn main() {
     let config = Config::from_env().expect("failed to load config from env vars");
-    let state = AppState::new(
-        Arc::new(InMemoryCountriesRepository::new()),
-        Arc::new(InMemoryTagsRepository::new()),
-    );
-
     let postgres_pool = create_postgres_pool(&config)
         .await
         .expect("failed to build postgres client");
+    let state = AppState::new(
+        Arc::new(DbCountriesRepository::new(postgres_pool.clone())),
+        Arc::new(DbTagsRepository::new(postgres_pool)),
+    );
+
     let app = Router::new()
         .route("/", get(get_home_page))
         .route("/countries/{code}", get(get_country_details))
