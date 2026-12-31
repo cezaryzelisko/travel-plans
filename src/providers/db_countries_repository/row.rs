@@ -3,7 +3,7 @@ use uuid::Uuid;
 use crate::{
     domain::{
         color::Color, country::Country, country_code::CountryCode, country_name::CountryName,
-        tag::Tag,
+        tag::Tag, tag_label::TagLabel,
     },
     repositories::repository_error::RepositoryError,
 };
@@ -39,7 +39,7 @@ impl TryFrom<CountryTagRow> for Tag {
     fn try_from(value: CountryTagRow) -> Result<Self, Self::Error> {
         Ok(Tag::new(
             value.id,
-            value.label,
+            TagLabel::parse(value.label).map_err(|e| RepositoryError::CorruptedData(e.into()))?,
             Color::parse(value.color).map_err(|e| RepositoryError::CorruptedData(e.into()))?,
         ))
     }

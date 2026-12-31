@@ -214,7 +214,7 @@ mod tests {
     use tokio::join;
     use uuid::Uuid;
 
-    use crate::domain::{color::Color, country_name::CountryName};
+    use crate::domain::{color::Color, country_name::CountryName, tag_label::TagLabel};
 
     use super::*;
     const COUNTRY_CODE: &str = "PL";
@@ -268,7 +268,7 @@ mod tests {
 
         Tag::new(
             raw_tag.id,
-            raw_tag.label,
+            TagLabel::parse(raw_tag.label).unwrap(),
             Color::parse(raw_tag.color).unwrap(),
         )
     }
@@ -384,12 +384,24 @@ mod tests {
         assert_eq!(countries.len(), 3);
         assert_eq!(countries[0].code.as_str(), "ES");
         assert_eq!(countries[0].tags.len(), 2);
-        assert_eq!(countries[0].tags[0].label, "beach");
-        assert_eq!(countries[0].tags[1].label, "climbing");
+        assert_eq!(
+            countries[0].tags[0].label,
+            TagLabel::parse("beach".to_string()).unwrap()
+        );
+        assert_eq!(
+            countries[0].tags[1].label,
+            TagLabel::parse("climbing".to_string()).unwrap()
+        );
         assert_eq!(countries[1].code.as_str(), "PL");
         assert_eq!(countries[1].tags.len(), 2);
-        assert_eq!(countries[1].tags[0].label, "beach");
-        assert_eq!(countries[1].tags[1].label, "trekking");
+        assert_eq!(
+            countries[1].tags[0].label,
+            TagLabel::parse("beach".to_string()).unwrap()
+        );
+        assert_eq!(
+            countries[1].tags[1].label,
+            TagLabel::parse("trekking".to_string()).unwrap()
+        );
         assert_eq!(countries[2].code.as_str(), "PT");
         assert!(countries[2].tags.is_empty());
     }
@@ -468,7 +480,7 @@ mod tests {
         )
         .with_tags(vec![Tag::new(
             Uuid::now_v7(),
-            "climbing".to_string(),
+            TagLabel::parse("climbing".to_string()).unwrap(),
             Color::parse("#ff0000".to_string()).unwrap(),
         )]);
 

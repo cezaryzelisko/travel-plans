@@ -22,7 +22,6 @@ impl DbTagsRepository {
             .into_iter()
             .map(Tag::try_from)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| RepositoryError::CorruptedData(e.into()))
     }
 }
 
@@ -53,7 +52,7 @@ impl TagsRepository for DbTagsRepository {
 mod tests {
     use sqlx::query;
 
-    use crate::domain::color::Color;
+    use crate::domain::{color::Color, tag_label::TagLabel};
 
     use super::*;
 
@@ -83,9 +82,12 @@ mod tests {
         let tags = repository.find_many_by_labels(&labels).await.unwrap();
 
         assert_eq!(tags.len(), 2);
-        assert_eq!(tags[0].label, "beach");
+        assert_eq!(tags[0].label, TagLabel::parse("beach".to_string()).unwrap());
         assert_eq!(tags[0].color, Color::parse("#0000ff".to_string()).unwrap());
-        assert_eq!(tags[1].label, "climbing");
+        assert_eq!(
+            tags[1].label,
+            TagLabel::parse("climbing".to_string()).unwrap()
+        );
         assert_eq!(tags[1].color, Color::parse("#ff0000".to_string()).unwrap());
     }
 
@@ -122,9 +124,12 @@ mod tests {
         let tags = repository.all().await.unwrap();
 
         assert_eq!(tags.len(), 2);
-        assert_eq!(tags[0].label, "beach");
+        assert_eq!(tags[0].label, TagLabel::parse("beach".to_string()).unwrap());
         assert_eq!(tags[0].color, Color::parse("#0000ff".to_string()).unwrap());
-        assert_eq!(tags[1].label, "climbing");
+        assert_eq!(
+            tags[1].label,
+            TagLabel::parse("climbing".to_string()).unwrap()
+        );
         assert_eq!(tags[1].color, Color::parse("#ff0000".to_string()).unwrap());
     }
 

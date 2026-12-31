@@ -1,16 +1,16 @@
 use uuid::Uuid;
 
-use crate::domain::color::Color;
+use crate::domain::{color::Color, tag_label::TagLabel};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tag {
     pub id: Uuid,
-    pub label: String,
+    pub label: TagLabel,
     pub color: Color,
 }
 
 impl Tag {
-    pub fn new(id: Uuid, label: String, color: Color) -> Self {
+    pub fn new(id: Uuid, label: TagLabel, color: Color) -> Self {
         Self { id, label, color }
     }
 }

@@ -11,7 +11,7 @@ pub struct TagDto {
 impl From<&Tag> for TagDto {
     fn from(value: &Tag) -> Self {
         Self {
-            label: value.label.clone(),
+            label: value.label.as_str().to_string(),
             color: value.color.to_string(),
         }
     }
