@@ -44,8 +44,7 @@ impl IntoResponse for AppError {
                 format!("Entity with id {} does not exist", id),
             )
                 .into_response(),
-            Self::Storage(RepositoryError::UnknownState(_))
-            | Self::Storage(RepositoryError::FailedQuery(_))
+            Self::Storage(RepositoryError::FailedQuery(_))
             | Self::Storage(RepositoryError::CorruptedData(_))
             | Self::Template(_)
             | Self::Serialization(_) => {
