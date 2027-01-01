@@ -36,7 +36,7 @@ impl IntoResponse for AppError {
         match &self {
             Self::Storage(RepositoryError::AlreadyExists(id)) => (
                 StatusCode::CONFLICT,
-                format!("Entity with id {} already exists", id),
+                format!("Entity identified by {} already exists", id),
             )
                 .into_response(),
             Self::Storage(RepositoryError::NotFound(id)) => (

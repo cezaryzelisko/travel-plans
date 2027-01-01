@@ -6,7 +6,10 @@ use tokio::try_join;
 
 use crate::{
     domain::{country::Country, country_code::CountryCode, tag::Tag},
-    providers::db_countries_repository::row::{CountryRow, CountryTagRow},
+    providers::{
+        db_countries_repository::row::{CountryRow, CountryTagRow},
+        utils::{map_to_failed_query, parse_insert_error},
+    },
     repositories::{countries_repository::CountriesRepository, repository_error::RepositoryError},
 };
 
@@ -30,7 +33,7 @@ impl DbCountriesRepository {
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(Self::map_to_failed_query)
+        .map_err(map_to_failed_query)
     }
 
     async fn find_all_raw_tags(&self) -> Result<Vec<CountryTagRow>, RepositoryError> {
@@ -45,7 +48,7 @@ impl DbCountriesRepository {
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(Self::map_to_failed_query)
+        .map_err(map_to_failed_query)
     }
 
     async fn find_all_raw_tags_by_country_code(
@@ -65,11 +68,7 @@ impl DbCountriesRepository {
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(Self::map_to_failed_query)
-    }
-
-    fn map_to_failed_query(error: sqlx::Error) -> RepositoryError {
-        RepositoryError::FailedQuery(error.into())
+        .map_err(map_to_failed_query)
     }
 
     async fn attach_tags_if_country_exists(
@@ -121,7 +120,7 @@ impl CountriesRepository for DbCountriesRepository {
     }
 
     async fn create(&self, country: Country) -> Result<Country, RepositoryError> {
-        let mut tx = self.pool.begin().await.map_err(Self::map_to_failed_query)?;
+        let mut tx = self.pool.begin().await.map_err(map_to_failed_query)?;
 
         query!(
             r#"
@@ -134,15 +133,7 @@ impl CountriesRepository for DbCountriesRepository {
         )
         .execute(&mut *tx)
         .await
-        .map_err(|e| {
-            if let Some(db_error) = e.as_database_error()
-                && db_error.is_unique_violation()
-            {
-                return RepositoryError::AlreadyExists(country.code.to_string());
-            }
-
-            Self::map_to_failed_query(e)
-        })?;
+        .map_err(|e| parse_insert_error(e, country.code.to_string()))?;
 
         let tag_ids = country.tags.iter().map(|tag| tag.id).collect::<Vec<_>>();
         query!(
@@ -155,9 +146,9 @@ impl CountriesRepository for DbCountriesRepository {
         )
         .execute(&mut *tx)
         .await
-        .map_err(Self::map_to_failed_query)?;
+        .map_err(map_to_failed_query)?;
 
-        tx.commit().await.map_err(Self::map_to_failed_query)?;
+        tx.commit().await.map_err(map_to_failed_query)?;
 
         Ok(country)
     }
@@ -177,7 +168,7 @@ impl CountriesRepository for DbCountriesRepository {
         )
         .fetch_optional(&self.pool)
         .await
-        .map_err(Self::map_to_failed_query)?;
+        .map_err(map_to_failed_query)?;
 
         self.attach_tags_if_country_exists(raw_country_option, code)
             .await
@@ -199,7 +190,7 @@ impl CountriesRepository for DbCountriesRepository {
         )
         .fetch_optional(&self.pool)
         .await
-        .map_err(Self::map_to_failed_query)?;
+        .map_err(map_to_failed_query)?;
 
         let country_option = self
             .attach_tags_if_country_exists(raw_country_option, country_code)

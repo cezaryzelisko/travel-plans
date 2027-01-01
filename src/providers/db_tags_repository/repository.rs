@@ -1,9 +1,12 @@
 use async_trait::async_trait;
-use sqlx::{PgPool, query_as};
+use sqlx::{PgPool, query, query_as};
 
 use crate::{
     domain::tag::Tag,
-    providers::db_tags_repository::row::TagRow,
+    providers::{
+        db_tags_repository::row::TagRow,
+        utils::{map_to_failed_query, parse_insert_error},
+    },
     repositories::{repository_error::RepositoryError, tags_repository::TagsRepository},
 };
 
@@ -18,7 +21,7 @@ impl DbTagsRepository {
 
     fn map_all(results: Result<Vec<TagRow>, sqlx::Error>) -> Result<Vec<Tag>, RepositoryError> {
         results
-            .map_err(|e| RepositoryError::FailedQuery(e.into()))?
+            .map_err(map_to_failed_query)?
             .into_iter()
             .map(Tag::try_from)
             .collect::<Result<Vec<_>, _>>()
@@ -46,11 +49,28 @@ impl TagsRepository for DbTagsRepository {
 
         Self::map_all(results)
     }
+
+    async fn create(&self, tag: Tag) -> Result<Tag, RepositoryError> {
+        query!(
+            r#"
+            insert into tags (id, label, color) values ($1, $2, $3);
+        "#,
+            tag.id,
+            tag.label.as_str(),
+            tag.color.to_string(),
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(|e| parse_insert_error(e, tag.label.as_str().to_string()))?;
+
+        Ok(tag)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use sqlx::query;
+    use uuid::Uuid;
 
     use crate::domain::{color::Color, tag_label::TagLabel};
 
@@ -65,6 +85,16 @@ mod tests {
         .execute(pool)
         .await
         .unwrap();
+    }
+
+    async fn assert_tag_in_db(repository: &DbTagsRepository, tag: &Tag) {
+        let tags = repository
+            .find_many_by_labels(&[tag.label.as_str().to_string()])
+            .await
+            .unwrap();
+
+        assert_eq!(tags.len(), 1);
+        assert_eq!(*tag, tags[0]);
     }
 
     #[sqlx::test]
@@ -140,5 +170,67 @@ mod tests {
         let tags = repository.all().await.unwrap();
 
         assert!(tags.is_empty());
+    }
+
+    #[sqlx::test]
+    async fn creates_single_tag(pool: PgPool) {
+        let repository = DbTagsRepository::new(pool);
+        let tag = Tag::new(
+            Uuid::now_v7(),
+            TagLabel::parse("beach".to_string()).unwrap(),
+            Color::parse("#ff0000".to_string()).unwrap(),
+        );
+
+        repository.create(tag.clone()).await.unwrap();
+
+        assert_tag_in_db(&repository, &tag).await;
+    }
+
+    #[sqlx::test]
+    async fn rejects_creation_of_new_tag_with_the_same_label(pool: PgPool) {
+        let repository = DbTagsRepository::new(pool);
+        let tag = Tag::new(
+            Uuid::now_v7(),
+            TagLabel::parse("beach".to_string()).unwrap(),
+            Color::parse("#ff0000".to_string()).unwrap(),
+        );
+        let tag_with_duplicated_label = Tag::new(
+            Uuid::now_v7(),
+            TagLabel::parse("beach".to_string()).unwrap(),
+            Color::parse("#00ff00".to_string()).unwrap(),
+        );
+
+        repository.create(tag.clone()).await.unwrap();
+        let duplicated_tag_result = repository.create(tag_with_duplicated_label).await;
+
+        assert!(matches!(
+            duplicated_tag_result,
+            Err(RepositoryError::AlreadyExists(label)) if label == tag.label.as_str()
+        ));
+        assert_tag_in_db(&repository, &tag).await;
+    }
+
+    #[sqlx::test]
+    async fn rejects_creation_of_new_tag_with_the_same_label_but_different_case(pool: PgPool) {
+        let repository = DbTagsRepository::new(pool);
+        let tag = Tag::new(
+            Uuid::now_v7(),
+            TagLabel::parse("beach".to_string()).unwrap(),
+            Color::parse("#ff0000".to_string()).unwrap(),
+        );
+        let tag_with_duplicated_label = Tag::new(
+            Uuid::now_v7(),
+            TagLabel::parse("Beach".to_string()).unwrap(),
+            Color::parse("#00ff00".to_string()).unwrap(),
+        );
+
+        repository.create(tag.clone()).await.unwrap();
+        let duplicated_tag_result = repository.create(tag_with_duplicated_label).await;
+
+        assert!(matches!(
+            duplicated_tag_result,
+            Err(RepositoryError::AlreadyExists(label)) if label == tag.label.as_str()
+        ));
+        assert_tag_in_db(&repository, &tag).await;
     }
 }
